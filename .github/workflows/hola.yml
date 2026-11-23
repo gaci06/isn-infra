@@ -1,0 +1,30 @@
+name: Hola runner
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  hola:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Quién soy y dónde estoy
+        run: |
+          whoami
+          hostname
+          head -2 /etc/os-release
+          nproc
+          free -h
+          pwd
+          ls -la
+
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Qué hay ahora en la carpeta
+        run: |
+          ls -la
+          ls terraform.tfvars || echo "No hay terraform.tfvars"
+          ls ~/.ssh/id_rsa.pub || echo "No hay clave SSH"
+          az account show || echo "No hay sesión en Azure"
