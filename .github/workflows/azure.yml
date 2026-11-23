@@ -1,0 +1,30 @@
+name: Prueba de identidad
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  quien-soy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Entrar en Azure sin contraseña
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Quién soy en Azure
+        run: |
+          az account show -o table \
+            --query "{suscripcion:name, quien:user.name, tipo:user.type}"
+          az group list --query "[].name" -o table
+
+      - name: Intentar crear un grupo de recursos
+        run: |
+          az group create --name rg-prueba-pipeline \
+            --location ${{ vars.TF_VAR_location }}
