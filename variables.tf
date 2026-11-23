@@ -27,7 +27,7 @@ variable "ips_permitidas" {
 
 variable "vm_size" {
   description = "Tamaño de la VM (el que te funcionó en labs anteriores)"
-  type        = string
+  type = string
 }
 
 variable "clave_ssh" {
