@@ -1,7 +1,8 @@
 locals {
   etiquetas = {
-    curso = "isn"
-    lab   = "lab7"
+    curso       = "isn"
+    lab         = "lab7"
+    propietario = var.alias
   }
   pg_usuario = "adminlab"
   pg_bd      = "proyecto"
