@@ -3,7 +3,7 @@ output "ssh" {
 }
 
 output "ip_vm" {
-  value = module.vm.ip_publica
+  value = module.vm.ip_publicaa
 }
 
 output "cuenta_almacenamiento" {
