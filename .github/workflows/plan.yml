@@ -1,0 +1,51 @@
+name: Plan
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  # Cómo entra Terraform en Azure: con el token de GitHub (OIDC)
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  # Lo que en tu portátil está en terraform.tfvars
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_location: ${{ vars.TF_VAR_location }}
+  TF_VAR_alias: ${{ vars.TF_VAR_alias }}
+  TF_VAR_ips_permitidas: ${{ vars.TF_VAR_ips_permitidas }}
+  TF_VAR_vm_size: ${{ vars.TF_VAR_vm_size }}
+  TF_VAR_clave_ssh: ${{ vars.TF_VAR_clave_ssh }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Init con el estado remoto
+        run: terraform init -input=false
+
+      - name: Plan
+        run: terraform plan -input=false -no-color -lock-timeout=120s -out=tfplan
+
+      - name: Plan en el resumen
+        run: |
+          {
+            echo "## Plan de Terraform"
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
