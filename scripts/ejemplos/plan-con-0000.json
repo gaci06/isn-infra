@@ -1,0 +1,61 @@
+{
+  "resource_changes": [
+    {
+      "address": "module.datos.azurerm_postgresql_flexible_server_firewall_rule.grupo[\"1.2.3.4\"]",
+      "type": "azurerm_postgresql_flexible_server_firewall_rule",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "start_ip_address": "1.2.3.4",
+          "end_ip_address": "1.2.3.4"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "azurerm_postgresql_flexible_server_firewall_rule.vm",
+      "type": "azurerm_postgresql_flexible_server_firewall_rule",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "name": "vm"
+        },
+        "after_unknown": {
+          "start_ip_address": true,
+          "end_ip_address": true
+        }
+      }
+    },
+    {
+      "address": "module.datos.azurerm_postgresql_flexible_server_firewall_rule.azure",
+      "type": "azurerm_postgresql_flexible_server_firewall_rule",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "start_ip_address": "0.0.0.0",
+          "end_ip_address": "0.0.0.0"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "azurerm_postgresql_flexible_server_firewall_rule.vieja",
+      "type": "azurerm_postgresql_flexible_server_firewall_rule",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "after": null,
+        "after_unknown": {}
+      }
+    }
+  ],
+  "format_version": "1.2",
+  "planned_values": {}
+}

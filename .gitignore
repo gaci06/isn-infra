@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+prueba.txt
+# Planes: pueden llevar la contraseña de PostgreSQL
+tfplan
+plan.json
+lab-9/

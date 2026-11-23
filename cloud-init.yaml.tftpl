@@ -1,0 +1,21 @@
+#cloud-config
+package_update: true
+packages:
+  - postgresql-client
+
+write_files:
+  - path: /etc/lab7/config.env
+    permissions: "0644"
+    content: |
+      CUENTA=${cuenta}
+      PGHOST=${pg_host}
+      PGDATABASE=${pg_bd}
+      PGUSER=${pg_usuario}
+  - path: /etc/lab7/pg-password
+    permissions: "0600"
+    content: |
+      ${pg_password}
+
+runcmd:
+  - export HOME=/root
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
