@@ -59,3 +59,31 @@ jobs:
         run: |
           uv run pytest --cov=notas --cov-report=term-missing \
             --cov-fail-under=85
+
+  # 2. La imagen se construye y se analiza, pero no se publica
+  imagen:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Preparar Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir la imagen
+        uses: docker/build-push-action@v7
+        with:
+          context: app
+          load: true
+          tags: notas:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Buscar vulnerabilidades críticas
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: notas:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
