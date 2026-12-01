@@ -59,7 +59,7 @@ class RepositorioPostgres:
     def ultimos(self, n: int) -> list[Mensaje]:
         with self._conectar() as con, con.cursor(row_factory=class_row(Mensaje)) as cur:
             cur.execute(
-                "SELECT id, texto, creado FROM mensajes ORDER BY id ASC LIMIT %s",
+                "SELECT id, texto, creado FROM mensajes ORDER BY id DESC LIMIT %s",
                 (n,),
             )
             return cur.fetchall()
