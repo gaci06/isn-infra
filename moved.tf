@@ -43,10 +43,6 @@ moved {
   to   = module.datos.azurerm_storage_container.datos
 }
 
-moved {
-  from = azurerm_role_assignment.yo_blob
-  to   = module.datos.azurerm_role_assignment.yo_blob
-}
 
 moved {
   from = random_password.pg

@@ -27,14 +27,15 @@ module "red" {
 module "datos" {
   source = "./modulos/datos"
 
-  nombre_cuenta  = "st${var.alias}lab7"
-  nombre_pg      = "psql-${var.alias}-lab7"
-  pg_usuario     = local.pg_usuario
-  pg_bd          = local.pg_bd
-  grupo_recursos = azurerm_resource_group.rg.name
-  ubicacion      = azurerm_resource_group.rg.location
-  etiquetas      = local.etiquetas
-  ips_permitidas = var.ips_permitidas
+  nombre_cuenta   = "st${var.alias}lab7"
+  nombre_pg       = "psql-${var.alias}-lab7"
+  pg_usuario      = local.pg_usuario
+  pg_bd           = local.pg_bd
+  grupo_recursos  = azurerm_resource_group.rg.name
+  ubicacion       = azurerm_resource_group.rg.location
+  etiquetas       = local.etiquetas
+  ips_permitidas  = var.ips_permitidas
+  ids_acceso_blob = var.ids_acceso_blob
 }
 
 module "vm" {

@@ -21,6 +21,7 @@ env:
   TF_VAR_ips_permitidas: ${{ vars.TF_VAR_ips_permitidas }}
   TF_VAR_vm_size: ${{ vars.TF_VAR_vm_size }}
   TF_VAR_clave_ssh: ${{ vars.TF_VAR_clave_ssh }}
+  TF_VAR_ids_acceso_blob: ${{ vars.TF_VAR_ids_acceso_blob }}
   TF_IN_AUTOMATION: "true"
 
 jobs:

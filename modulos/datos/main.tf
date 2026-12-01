@@ -1,4 +1,3 @@
-data "azurerm_client_config" "yo" {}
 
 # ---------- Almacenamiento ----------
 resource "azurerm_storage_account" "st" {
@@ -19,10 +18,13 @@ resource "azurerm_storage_container" "datos" {
 }
 
 # Tú (la cuenta con la que hiciste az login) puedes leer y escribir blobs
-resource "azurerm_role_assignment" "yo_blob" {
+# Las personas de la lista pueden leer y escribir blobs,
+# ejecute quien ejecute Terraform
+resource "azurerm_role_assignment" "personas_blob" {
+  for_each             = toset(var.ids_acceso_blob)
   scope                = azurerm_storage_account.st.id
   role_definition_name = "Storage Blob Data Contributor"
-  principal_id         = data.azurerm_client_config.yo.object_id
+  principal_id         = each.value
 }
 
 # ---------- PostgreSQL ----------
