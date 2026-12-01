@@ -21,7 +21,7 @@ class Repositorio(Protocol):
 
     def contar(self) -> int: ...
     def guardar(self, texto: str) -> Mensaje: ...
-    def ultimos(self, n: int) -> list[Mensaje]: ...
+    def ultimos(self, n: int, buscar: str | None = None) -> list[Mensaje]: ...
 
 
 class RepositorioPostgres:
@@ -56,10 +56,12 @@ class RepositorioPostgres:
             assert mensaje is not None
             return mensaje
 
-    def ultimos(self, n: int) -> list[Mensaje]:
+    def ultimos(self, n: int, buscar: str | None = None) -> list[Mensaje]:
+        patron = f"%{buscar}%" if buscar else "%"
         with self._conectar() as con, con.cursor(row_factory=class_row(Mensaje)) as cur:
             cur.execute(
-                "SELECT id, texto, creado FROM mensajes ORDER BY id DESC LIMIT %s",
-                (n,),
+                "SELECT id, texto, creado FROM mensajes"
+                " WHERE texto ILIKE %s ORDER BY id DESC LIMIT %s",
+                (patron, n),
             )
             return cur.fetchall()

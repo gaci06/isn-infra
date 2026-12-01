@@ -57,6 +57,8 @@ def crear_mensaje(nuevo: MensajeNuevo, repo: Repo) -> Mensaje:
 
 @app.get("/mensajes")
 def listar_mensajes(
-    repo: Repo, n: Annotated[int, Query(ge=1, le=100)] = 20
+    repo: Repo,
+    n: Annotated[int, Query(ge=1, le=100)] = 20,
+    buscar: Annotated[str | None, Query(max_length=50)] = None,
 ) -> list[Mensaje]:
-    return repo.ultimos(n)
+    return repo.ultimos(n, buscar)
