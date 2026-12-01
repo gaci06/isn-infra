@@ -34,3 +34,8 @@ variable "clave_ssh" {
   description = "Contenido de tu clave pública SSH (empieza por ssh-rsa)"
   type        = string
 }
+
+variable "ids_acceso_blob" {
+  description = "Ids de objeto de las personas del grupo"
+  type        = list(string)
+}

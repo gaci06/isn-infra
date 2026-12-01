@@ -32,3 +32,8 @@ variable "ips_permitidas" {
   description = "IP que pueden entrar a PostgreSQL"
   type        = list(string)
 }
+
+variable "ids_acceso_blob" {
+  description = "Ids de objeto de las personas del grupo"
+  type        = list(string)
+}
