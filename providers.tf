@@ -12,6 +12,11 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    storage {
+      # No usar el plano de datos: así el plan no pide las claves de la cuenta
+      data_plane_available = false
+    }
+  }
   subscription_id = var.subscription_id
 }
