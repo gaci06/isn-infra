@@ -1,0 +1,151 @@
+name: Aplicación
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/app.yml"
+      - ".github/workflows/app-ci.yml"
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Versión ya publicada (vacío: construir la actual)"
+        required: false
+        default: ""
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: despliegue-app
+  cancel-in-progress: false
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DESPLIEGUE }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  # 1. Las mismas comprobaciones que en la PR: reutiliza app-ci.yml
+  comprobar:
+    if: inputs.etiqueta == ''
+    uses: ./.github/workflows/app-ci.yml
+
+  # 2. Construir la imagen con la etiqueta del commit y subirla al registro
+  publicar:
+    needs: comprobar
+    runs-on: ubuntu-latest
+    environment: aplicacion
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Entrar en Azure sin contraseña
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_DESPLIEGUE }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Dónde publicar (lo dice el estado de Terraform)
+        id: destino
+        run: |
+          terraform init -input=false
+          ACR=$(terraform output -raw acr)
+          echo "acr=$ACR" >> "$GITHUB_OUTPUT"
+          echo "imagen=$ACR.azurecr.io/notas:${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "etiqueta=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Entrar en el registro
+        env:
+          ACR: ${{ steps.destino.outputs.acr }}
+        run: az acr login --name "$ACR"
+
+      - name: Preparar Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir y subir
+        uses: docker/build-push-action@v7
+        with:
+          context: app
+          push: true
+          build-args: VERSION=${{ steps.destino.outputs.etiqueta }}
+          tags: ${{ steps.destino.outputs.imagen }}
+          cache-from: type=gha
+
+  # 3. Desplegar en la VM: lo construido ahora o una versión anterior
+  desplegar:
+    needs: publicar
+    if: >-
+      !cancelled() && (needs.publicar.result == 'success' ||
+      (inputs.etiqueta != '' && needs.publicar.result == 'skipped'))
+    runs-on: ubuntu-latest
+    environment: aplicacion
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Entrar en Azure sin contraseña
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_DESPLIEGUE }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Dónde desplegar (lo dice el estado de Terraform)
+        id: destino
+        run: |
+          terraform init -input=false
+          echo "acr=$(terraform output -raw acr)" >> "$GITHUB_OUTPUT"
+          echo "grupo=$(terraform output -raw grupo_recursos)" >> "$GITHUB_OUTPUT"
+          echo "vm=$(terraform output -raw nombre_vm)" >> "$GITHUB_OUTPUT"
+
+      - name: Qué versión se despliega
+        id: version
+        env:
+          PEDIDA: ${{ inputs.etiqueta }}
+        run: |
+          ETIQUETA="${PEDIDA:-${GITHUB_SHA::7}}"
+          if ! [[ "$ETIQUETA" =~ ^[0-9a-f]{7}$ ]]; then
+            echo "::error::La etiqueta tiene que ser de 7 caracteres hexadecimales"
+            exit 1
+          fi
+          echo "etiqueta=$ETIQUETA" >> "$GITHUB_OUTPUT"
+
+      - name: Comprobar que la versión existe en el registro
+        env:
+          ACR: ${{ steps.destino.outputs.acr }}
+          ETIQUETA: ${{ steps.version.outputs.etiqueta }}
+        run: az acr repository show --name "$ACR" --image "notas:$ETIQUETA" -o table
+
+      - name: Desplegar en la VM y prueba de humo
+        env:
+          ACR: ${{ steps.destino.outputs.acr }}
+          GRUPO: ${{ steps.destino.outputs.grupo }}
+          VM: ${{ steps.destino.outputs.vm }}
+          ETIQUETA: ${{ steps.version.outputs.etiqueta }}
+        run: |
+          az vm run-command invoke -g "$GRUPO" -n "$VM" \
+            --command-id RunShellScript \
+            --scripts @app/desplegar.sh \
+            --parameters "$ACR" "$ETIQUETA" \
+            --query "value[0].message" -o tsv | tee salida.txt
+          grep -q "DESPLIEGUE_OK" salida.txt
+
+      - name: Resumen
+        env:
+          ETIQUETA: ${{ steps.version.outputs.etiqueta }}
+        run: echo "## Desplegada la versión \`$ETIQUETA\`" >> "$GITHUB_STEP_SUMMARY"
