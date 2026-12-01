@@ -1,0 +1,108 @@
+name: Apply
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+# Un solo Terraform a la vez sobre el estado, y nunca se cancela a medias
+concurrency:
+  group: terraform-estado
+  cancel-in-progress: false
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_location: ${{ vars.TF_VAR_location }}
+  TF_VAR_alias: ${{ vars.TF_VAR_alias }}
+  TF_VAR_ips_permitidas: ${{ vars.TF_VAR_ips_permitidas }}
+  TF_VAR_vm_size: ${{ vars.TF_VAR_vm_size }}
+  TF_VAR_clave_ssh: ${{ vars.TF_VAR_clave_ssh }}
+  TF_VAR_ids_acceso_blob: ${{ vars.TF_VAR_ids_acceso_blob }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  # 1. Mirar: con la identidad de lectura, sin aprobación
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+    outputs:
+      cambios: ${{ steps.plan.outputs.cambios }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Init con el estado remoto
+        run: terraform init -input=false
+
+      - name: Plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=120s \
+            -detailed-exitcode -out=tfplan
+          codigo=$?
+          set -e
+          # 0 = sin cambios, 1 = error, 2 = hay cambios
+          if [ "$codigo" -eq 1 ]; then exit 1; fi
+          if [ "$codigo" -eq 2 ]; then
+            echo "cambios=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "cambios=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Plan en el resumen
+        run: |
+          {
+            echo "## Plan que vas a aprobar"
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # 2. Cambiar: con la identidad de despliegue, solo tras la aprobación
+  apply:
+    needs: plan
+    if: needs.plan.outputs.cambios == 'si'
+    runs-on: ubuntu-latest
+    environment: produccion
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DESPLIEGUE }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Init con el estado remoto
+        run: terraform init -input=false
+
+      - name: Plan otra vez
+        run: terraform plan -input=false -no-color -lock-timeout=120s -out=tfplan
+
+      - name: Apply
+        run: terraform apply -input=false -no-color -lock-timeout=120s tfplan
+
+      - name: Salidas en el resumen
+        run: |
+          {
+            echo "## Desplegado"
+            echo '```'
+            terraform output
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
