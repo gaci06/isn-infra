@@ -12,10 +12,7 @@ write_files:
       PGHOST=${pg_host}
       PGDATABASE=${pg_bd}
       PGUSER=${pg_usuario}
-  - path: /etc/lab7/pg-password
-    permissions: "0600"
-    content: |
-      ${pg_password}
+      KEYVAULT=${keyvault}
 
 runcmd:
   - export HOME=/root
