@@ -50,10 +50,10 @@ module "vm" {
   clave_ssh      = var.clave_ssh
 
   cloud_init = templatefile("cloud-init.yaml.tftpl", {
-    pg_host     = module.datos.pg_host
-    pg_bd       = local.pg_bd
-    pg_usuario  = local.pg_usuario
-    pg_password = module.datos.pg_password
-    cuenta      = module.datos.cuenta
+    pg_host    = module.datos.pg_host
+    pg_bd      = local.pg_bd
+    pg_usuario = local.pg_usuario
+    cuenta     = module.datos.cuenta
+    keyvault   = azurerm_key_vault.kv.name
   })
 }

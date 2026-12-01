@@ -18,9 +18,8 @@ output "pg_usuario" {
   value = local.pg_usuario
 }
 
-output "pg_password" {
-  value     = module.datos.pg_password
-  sensitive = true
+output "keyvault" {
+  value = azurerm_key_vault.kv.name
 }
 
 # Los lee el pipeline de la aplicación
