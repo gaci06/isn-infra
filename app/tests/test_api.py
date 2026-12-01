@@ -54,3 +54,10 @@ def test_salud_bd_sin_base_de_datos_da_503(cliente, repo):
     respuesta = cliente.get("/salud/bd")
     assert respuesta.status_code == 503
     assert respuesta.json()["estado"] == "error"
+
+
+def test_buscar_filtra_sin_distinguir_mayusculas(cliente):
+    cliente.post("/mensajes", json={"texto": "Hola Azure"})
+    cliente.post("/mensajes", json={"texto": "adiós"})
+    textos = [m["texto"] for m in cliente.get("/mensajes?buscar=azure").json()]
+    assert textos == ["Hola Azure"]

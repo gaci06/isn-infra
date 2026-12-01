@@ -52,3 +52,13 @@ def test_la_api_entera_contra_postgres(repo):
     )
     assert cliente.get("/mensajes").json()[0]["texto"] == "de punta a punta"
     assert cliente.get("/salud/bd").json() == {"estado": "ok", "mensajes": 1}
+
+
+def test_buscar_en_postgres(repo):
+    repo.guardar("Hola Azure")
+    repo.guardar("adiós")
+    repo.guardar("azure otra vez")
+    assert [m.texto for m in repo.ultimos(10, "AZURE")] == [
+        "azure otra vez",
+        "Hola Azure",
+    ]

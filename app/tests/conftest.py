@@ -28,8 +28,11 @@ class RepositorioFalso:
         self.mensajes.append(mensaje)
         return mensaje
 
-    def ultimos(self, n: int) -> list[Mensaje]:
-        return list(reversed(self.mensajes))[:n]
+    def ultimos(self, n: int, buscar: str | None = None) -> list[Mensaje]:
+        encontrados = [
+            m for m in self.mensajes if not buscar or buscar.lower() in m.texto.lower()
+        ]
+        return list(reversed(encontrados))[:n]
 
 
 @pytest.fixture
