@@ -1,0 +1,61 @@
+name: CI aplicación
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # 1. Estilo y tests, con un PostgreSQL de usar y tirar
+  pruebas:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pruebas
+          POSTGRES_PASSWORD: pruebas
+          POSTGRES_DB: pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: pruebas
+      PGPASSWORD: pruebas
+      PGDATABASE: pruebas
+      PGSSLMODE: disable
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          enable-cache: true
+
+      - name: Dependencias exactas de uv.lock
+        run: uv sync --locked
+
+      - name: Estilo
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Tests y cobertura
+        run: |
+          uv run pytest --cov=notas --cov-report=term-missing \
+            --cov-fail-under=85
